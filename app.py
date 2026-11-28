@@ -117,7 +117,7 @@ with right_col:
                 unsafe_allow_html=True,
             )
     elif uploaded is None:
-        st.info("Upload tomato leaf image")"  
+        st.info("Upload tomato leaf image")
 CLASS_NAMES = [
     "Bacterial_spot", "Early_blight", "Late_blight", "Leaf_Mold",
     "Septoria_leaf_spot", "Spider_mites", "Target_Spot",
