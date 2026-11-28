@@ -92,24 +92,26 @@ with right_col:
         is_leaf, msg = is_tomato_leaf_strict(image)
         if not is_leaf:
             st.markdown(f'<div class="error-box"><div class="error-text">❌ {msg}</div></div>', unsafe_allow_html=True)
-        else:
-          @st.cache_resource
-        def load_model():
-            return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
-        model = load_model()
-        input_size = int(model.input_shape[1])
-        img_resized = image.resize((input_size, input_size))
-        image_array = np.asarray(img_resized, dtype=np.float32)[None, ...]
-        scores = model.predict(image_array, verbose=0)[0]
-        if not np.isclose(scores.sum(), 1.0, atol=1e-3):
-            scores = tf.nn.softmax(scores).numpy()
-        pred_index = int(np.argmax(scores))
-        pred_name = CLASS_NAMES[pred_index]
-        confidence = float(scores[pred_index]) * 100
-        st.markdown(
-            f'<div class="result-box"><div class="disease-text">🦠 {pred_name}</div><div class="confidence-text">📊 {confidence:.2f}%</div></div>',
-            unsafe_allow_html=True,
+      else:
+            @st.cache_resource
+            def load_model():
+                return tf.keras.models.load_model(MODEL_PATH, compile=False)
+
+            model = load_model()
+            input_size = int(model.input_shape[1])
+            img_resized = image.resize((input_size, input_size))
+            image_array = np.asarray(img_resized, dtype=np.float32)[None, ...]
+            scores = model.predict(image_array, verbose=0)[0]
+            if not np.isclose(scores.sum(), 1.0, atol=1e-3):
+                scores = tf.nn.softmax(scores).numpy()
+            pred_index = int(np.argmax(scores))
+            pred_name = CLASS_NAMES[pred_index]
+            confidence = float(scores[pred_index]) * 100
+            st.markdown(
+                f'<div class="result-box"><div class="disease-text">🦠 {pred_name}</div><div class="confidence-text">📊 {confidence:.2f}%</div></div>',
+                unsafe_allow_html=True,
+            )
         )
     elif uploaded is None:
         st.info("Upload tomato leaf image")
