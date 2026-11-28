@@ -1,34 +1,3 @@
-import io
-import base64
-from io import BytesIO
-import os
-import numpy as np
-import tensorflow as tf
-import streamlit as st
-from PIL import Image, ImageOps
-import gdown
-
-st.set_page_config(page_title="TomatoVision AI", page_icon="🍅", layout="wide")
-
-st.markdown("""
-<style>
-    .main-title { text-align: center; font-size: 32px; font-weight: bold; }
-    .red-text { color: #FF3131; }
-    .result-box { background-color: #E8F5E9; border: 2px solid #66BB6A; border-radius: 12px; padding: 40px; text-align: center; margin-top: 20px; }
-    .error-box { background-color: #FFEBEE; border: 2px solid #EF5350; border-radius: 12px; padding: 30px; text-align: center; margin-top: 20px; }
-    .disease-text { color: #2E7D32; font-size: 28px; font-weight: bold; }
-    .error-text { color: #C62828; font-size: 22px; font-weight: bold; }
-    .confidence-text { color: #1565C0; font-size: 22px; font-weight: bold; margin-top: 15px;}
-    .stButton>button { background-color: #FF4B4B; color: white; width: 100%; border-radius: 8px; font-weight: bold; height: 45px;}
-</style>
-""", unsafe_allow_html=True)
-
-st.markdown('<div class="main-title">🍅 TomatoVision <span class="red-text">AI</span></div>', unsafe_allow_html=True)
-st.markdown("---")
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "tomato_model_v4.keras")
-GDRIVE_FILE_ID = "import io
 import base64
 from io import BytesIO
 import os
