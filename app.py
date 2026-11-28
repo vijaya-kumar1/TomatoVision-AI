@@ -92,8 +92,7 @@ with right_col:
         is_leaf, msg = is_tomato_leaf_strict(image)
         if not is_leaf:
             st.markdown(f'<div class="error-box"><div class="error-text">❌ {msg}</div></div>', unsafe_allow_html=True)
-
-      else:
+        else:
             @st.cache_resource
             def load_model():
                 return tf.keras.models.load_model(MODEL_PATH, compile=False)
@@ -112,6 +111,5 @@ with right_col:
                 f'<div class="result-box"><div class="disease-text">🦠 {pred_name}</div><div class="confidence-text">📊 {confidence:.2f}%</div></div>',
                 unsafe_allow_html=True,
             )
-        )
     elif uploaded is None:
         st.info("Upload tomato leaf image")
