@@ -6,6 +6,7 @@ import numpy as np
 import tensorflow as tf
 import streamlit as st
 from PIL import Image, ImageOps
+import gdown
 
 st.set_page_config(page_title="TomatoVision AI", page_icon="🍅", layout="wide")
 
@@ -24,7 +25,7 @@ st.markdown("""
 
 st.markdown('<div class="main-title">🍅 TomatoVision <span class="red-text">AI</span></div>', unsafe_allow_html=True)
 st.markdown("---")
-
+FILE_DIR = https://drive.google.com/file/d/1Z-M2gkm79eRnm8HARBIA_c8Jg82Zw4Xg/view?usp=sharing
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "tomato_model_v4.keras")
 CLASS_NAMES = ["Bacterial_spot","Early_blight","Late_blight","Leaf_Mold","Septoria_leaf_spot","Spider_mites","Target_Spot","Yellow_Leaf_Curl_Virus","Mosaic_virus","healthy"]
