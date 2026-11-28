@@ -1,4 +1,4 @@
 streamlit
-tensorflow==2.19.0
+tensorflow>=2.22.0rc0
 pillow
 numpy
