@@ -1,4 +1,3 @@
-import io
 import base64
 from io import BytesIO
 import os
@@ -6,6 +5,7 @@ import numpy as np
 import tensorflow as tf
 import streamlit as st
 from PIL import Image, ImageOps
+import gdown
 
 st.set_page_config(page_title="TomatoVision AI", page_icon="🍅", layout="wide")
 
@@ -25,14 +25,12 @@ st.markdown("""
 st.markdown('<div class="main-title">🍅 TomatoVision <span class="red-text">AI</span></div>', unsafe_allow_html=True)
 st.markdown("---")
 
-
 try:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 except NameError:
     BASE_DIR = os.getcwd()
 
 MODEL_PATH = os.path.join(BASE_DIR, "tomato_model_v4.keras")
-
 
 DRIVE_FILE_ID = "1Z-M2gkm79eRnm8HARBIA_c8Jg82Zw4Xg"
 DRIVE_URL = f"https://drive.google.com/uc?id={DRIVE_FILE_ID}"
@@ -41,18 +39,17 @@ CLASS_NAMES = ["Bacterial_spot","Early_blight","Late_blight","Leaf_Mold","Septor
 
 @st.cache_resource
 def load_trained_model():
-    
     if not os.path.exists(MODEL_PATH):
-        with st.spinner("Model download aaguthu da... 1 min wait plzz⏳"):
+        with st.spinner("Downloading model... Please wait ⏳"):
             try:
                 import gdown
                 gdown.download(DRIVE_URL, MODEL_PATH, quiet=False, fuzzy=True)
             except Exception as e:
-                st.error(f"Download failed : {e}")
+                st.error(f"Download failed: {e}")
                 st.stop()
     
     if not os.path.exists(MODEL_PATH):
-        st.error("not invalid the file model! Drive link check )
+        st.error("Model file not found! Please check Drive link")
         st.stop()
     return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
@@ -70,15 +67,15 @@ def is_tomato_leaf_strict(image):
     is_green = (g == max_rgb) & (sat > 0.18) & (max_rgb > 30) & (max_rgb < 230) & valid
     is_yellow_green = (g > 50) & (r > 40) & (b < 135) & (g >= r*0.6) & (sat > 0.16) & valid
     green_ratio = (np.sum(is_green) + np.sum(is_yellow_green)*0.7) / 14400.0
-    if skin_ratio > 0.06:  
-        return False, "Human photo not allowed! Upload only tomato leaf 🧑‍🌾❌"
-    if skin_ratio > 0.03 and green_ratio < 0.18: 
-        return False, "Human photo not allowed! Upload only tomato leaf 🧑‍🌾❌"
+    if skin_ratio > 0.06:
+        return False, "Human photo not allowed! Upload only tomato leaf"
+    if skin_ratio > 0.03 and green_ratio < 0.18:
+        return False, "Human photo not allowed! Upload only tomato leaf"
     white_ratio = np.sum(white_mask) / 14400.0
     if white_ratio > 0.45:
-        return False, "Document/Poster! Upload only leaf 📄"
+        return False, "Document / Poster! Upload only leaf"
     if green_ratio < 0.12:
-        return False, "Not a leaf! Upload only tomato leaf 🍃"
+        return False, "Not a leaf! Upload only tomato leaf"
     return True, "OK"
 
 left_col, right_col = st.columns([1, 1.2], gap="large")
@@ -97,13 +94,13 @@ with left_col:
         img_base64 = base64.b64encode(buf.getvalue()).decode()
         st.markdown(f'<img src="data:image/jpeg;base64,{img_base64}" style="width:100%; border-radius:10px;">', unsafe_allow_html=True)
         st.write("Uploaded Image")
-        predict_btn = st.button("🔵 Predict Disease")
+        predict_btn = st.button("Predict Disease")
 
 with right_col:
     if uploaded is not None and predict_btn:
         is_leaf, msg = is_tomato_leaf_strict(image)
         if not is_leaf:
-            st.markdown(f'<div class="error-box"><div class="error-text">❌ {msg}</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="error-box"><div class="error-text">{msg}</div></div>', unsafe_allow_html=True)
         else:
             model = load_trained_model()
             try:
@@ -119,6 +116,6 @@ with right_col:
             pred_index = int(np.argmax(scores))
             pred_name = CLASS_NAMES[pred_index]
             confidence = float(scores[pred_index]) * 100
-            st.markdown(f'<div class="result-box"><div class="disease-text">🦠 {pred_name}</div><div class="confidence-text">📊 {confidence:.2f}%</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="result-box"><div class="disease-text">{pred_name}</div><div class="confidence-text">{confidence:.2f}%</div></div>', unsafe_allow_html=True)
     elif uploaded is None:
-        st.info(" Upload tomato leaf image")
+        st.info("Upload tomato leaf image")
