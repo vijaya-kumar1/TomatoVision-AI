@@ -43,7 +43,7 @@ def load_trained_model():
         with st.spinner("Downloading model... Please wait ⏳"):
             try:
                 import gdown
-                gdown.download(DRIVE_URL, MODEL_PATH, quiet=False, fuzzy=True)
+                gdown.download(DRIVE_URL, MODEL_PATH, quiet=False)
             except Exception as e:
                 st.error(f"Download failed: {e}")
                 st.stop()
