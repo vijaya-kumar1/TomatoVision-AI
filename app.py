@@ -93,7 +93,7 @@ with right_col:
         if not is_leaf:
             st.markdown(f'<div class="error-box"><div class="error-text">❌ {msg}</div></div>', unsafe_allow_html=True)
         else:
-        @st.cache_resource
+          @st.cache_resource
         def load_model():
             return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
