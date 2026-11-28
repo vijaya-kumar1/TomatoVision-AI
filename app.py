@@ -93,7 +93,7 @@ with right_col:
         if not is_leaf:
             st.markdown(f'<div class="error-box"><div class="error-text">❌ {msg}</div></div>', unsafe_allow_html=True)
         else:
-            model = load_trained_model()
+            return tf.keras.models.load_model(MODEL_PATH, compile=False)
             input_size = int(model.input_shape[1])
             img_resized = image.resize((input_size, input_size))
             image_array = np.asarray(img_resized, dtype=np.float32)[None, ...]
