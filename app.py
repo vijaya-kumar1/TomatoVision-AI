@@ -1,121 +1,221 @@
+import os
 import base64
 from io import BytesIO
-import os
+
 import numpy as np
 import tensorflow as tf
 import streamlit as st
 from PIL import Image, ImageOps
-import gdown
+
 
 st.set_page_config(page_title="TomatoVision AI", page_icon="🍅", layout="wide")
 
 st.markdown("""
 <style>
-    .main-title { text-align: center; font-size: 32px; font-weight: bold; }
-    .red-text { color: #FF3131; }
-    .result-box { background-color: #E8F5E9; border: 2px solid #66BB6A; border-radius: 12px; padding: 40px; text-align: center; margin-top: 20px; }
-    .error-box { background-color: #FFEBEE; border: 2px solid #EF5350; border-radius: 12px; padding: 30px; text-align: center; margin-top: 20px; }
-    .disease-text { color: #2E7D32; font-size: 28px; font-weight: bold; }
-    .error-text { color: #C62828; font-size: 22px; font-weight: bold; }
-    .confidence-text { color: #1565C0; font-size: 22px; font-weight: bold; margin-top: 15px;}
-    .stButton>button { background-color: #FF4B4B; color: white; width: 100%; border-radius: 8px; font-weight: bold; height: 45px;}
+    footer, #MainMenu { visibility: hidden; }
+
+    .header { text-align: center; margin: 4px 0 22px; }
+    .header h1 { font-size: 2.4rem; margin: 0; font-weight: 800; color: #ff3b30; }
+    .header p { color: #9fb0bd; margin: 4px 0 0; }
+
+    /* Uploaded image box */
+    .leaf-box { width: 270px; }
+    .leaf-box img {
+        width: 270px; height: 270px; object-fit: cover;
+        border-radius: 14px; display: block;
+        box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    }
+    .leaf-box .cap {
+        text-align: center; color: #cfd8dc; font-size: 0.85rem;
+        margin: 8px 0 12px; font-weight: 600;
+    }
+
+    /* Orange predict button */
+    .stButton > button {
+        background: linear-gradient(90deg, #ff5a1f, #ff3d00);
+        color: #ffffff; border: none; border-radius: 10px;
+        font-weight: 700; font-size: 16px; height: 48px; width: 270px;
+    }
+    .stButton > button:hover { background: #e64a19; color: #ffffff; }
+
+    /* Result card */
+    .result-card {
+        background: #e8f3e8; border-radius: 16px; padding: 24px 28px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.35);
+    }
+    .result-card .name { font-size: 1.9rem; font-weight: 800; color: #1b5e20; }
+    .result-card .name.bad { color: #b3261e; }
+    .result-card .conf { font-size: 1.4rem; font-weight: 700; color: #1565c0; margin-top: 6px; }
+    .result-card .remedy {
+        margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+        background: #fff8e1; border-left: 5px solid #ffb300; color: #4e3b00;
+    }
+    .top3 { margin-top: 16px; }
+    .top3 .row { color: #1b2a1b; font-weight: 600; margin-top: 10px; }
+    .bar-bg { background: #c8dcc8; border-radius: 8px; height: 10px; margin-top: 4px; }
+    .bar-fill { background: #2e7d32; height: 10px; border-radius: 8px; }
+
+    .placeholder-card {
+        background: #1f2933; border: 1px dashed #3b4a57; border-radius: 16px;
+        padding: 40px 20px; text-align: center; color: #9fb0bd;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="main-title">🍅 TomatoVision <span class="red-text">AI</span></div>', unsafe_allow_html=True)
-st.markdown("---")
 
-try:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-except NameError:
-    BASE_DIR = os.getcwd()
-
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "tomato_model_v4.keras")
 
-DRIVE_FILE_ID = "1Z-M2gkm79eRnm8HARBIA_c8Jg82Zw4Xg"
-DRIVE_URL = f"https://drive.google.com/uc?id={DRIVE_FILE_ID}"
+CLASS_NAMES = [
+    "Bacterial_spot", "Early_blight", "Late_blight", "Leaf_Mold",
+    "Septoria_leaf_spot", "Spider_mites", "Target_Spot",
+    "Yellow_Leaf_Curl_Virus", "Mosaic_virus", "healthy",
+]
 
-CLASS_NAMES = ["Bacterial_spot","Early_blight","Late_blight","Leaf_Mold","Septoria_leaf_spot","Spider_mites","Target_Spot","Yellow_Leaf_Curl_Virus","Mosaic_virus","healthy"]
+REMEDY = {
+    "healthy": "✅ Great! Leaf is healthy. Keep maintaining it!",
+    "Yellow_Leaf_Curl_Virus": "⚠️ Virus detected! Remove affected leaves immediately and spray for whitefly.",
+    "Bacterial_spot": "🦠 Use copper-based spray. Avoid splashing water on leaves.",
+    "Late_blight": "☔ Caused by high moisture! Use fungicide and ensure good ventilation.",
+    "Early_blight": "🍂 Starts from lower leaves! Cut and remove affected leaves.",
+    "Leaf_Mold": "🍃 Improve air circulation and reduce humidity.",
+    "Septoria_leaf_spot": "🍂 Remove infected leaves and avoid overhead watering.",
+    "Spider_mites": "🕷️ Spray neem oil and keep leaves clean.",
+    "Target_Spot": "🎯 Use fungicide and remove infected leaves.",
+    "Mosaic_virus": "🦠 Remove infected plants to stop spread. Control aphids.",
+}
+
 
 @st.cache_resource
 def load_trained_model():
-    if not os.path.exists(MODEL_PATH):
-        with st.spinner("Downloading model... Please wait ⏳"):
-            try:
-                import gdown
-                gdown.download(DRIVE_URL, MODEL_PATH, quiet=False)
-            except Exception as e:
-                st.error(f"Download failed: {e}")
-                st.stop()
-    
-    if not os.path.exists(MODEL_PATH):
-        st.error("Model file not found! Please check Drive link")
-        st.stop()
+    if not os.path.isfile(MODEL_PATH):
+        raise FileNotFoundError(f"Model file not found: {MODEL_PATH}")
     return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
-def is_tomato_leaf_strict(image):
-    img_small = image.resize((120, 120))
-    arr = np.array(img_small).astype(float)
-    r, g, b = arr[:,:,0], arr[:,:,1], arr[:,:,2]
-    max_rgb = np.maximum(np.maximum(r,g), b)
-    min_rgb = np.minimum(np.minimum(r,g), b)
-    sat = (max_rgb - min_rgb) / (max_rgb + 1e-5)
-    white_mask = (max_rgb > 195) & (sat < 0.25)
-    valid = ~white_mask
-    skin = (r > 95) & (g > 35) & (b > 15) & (r > g+15) & (r > b+10) & (r-g > 15) & (r-g < 85) & valid
-    skin_ratio = np.sum(skin) / 14400.0
-    is_green = (g == max_rgb) & (sat > 0.18) & (max_rgb > 30) & (max_rgb < 230) & valid
-    is_yellow_green = (g > 50) & (r > 40) & (b < 135) & (g >= r*0.6) & (sat > 0.16) & valid
-    green_ratio = (np.sum(is_green) + np.sum(is_yellow_green)*0.7) / 14400.0
-    if skin_ratio > 0.06:
-        return False, "Human photo not allowed! Upload only tomato leaf"
-    if skin_ratio > 0.03 and green_ratio < 0.18:
-        return False, "Human photo not allowed! Upload only tomato leaf"
-    white_ratio = np.sum(white_mask) / 14400.0
-    if white_ratio > 0.45:
-        return False, "Document / Poster! Upload only leaf"
-    if green_ratio < 0.12:
-        return False, "Not a leaf! Upload only tomato leaf"
-    return True, "OK"
 
-left_col, right_col = st.columns([1, 1.2], gap="large")
+def image_to_b64(img, max_side=700):
+    """Embed image directly in HTML (no Streamlit media server needed)."""
+    im = img.copy()
+    im.thumbnail((max_side, max_side))
+    buf = BytesIO()
+    im.save(buf, format="JPEG", quality=90)
+    return base64.b64encode(buf.getvalue()).decode()
 
-with left_col:
-    st.write("**Choose an image**")
-    uploaded = st.file_uploader("", type=["jpg","jpeg","png"], label_visibility="collapsed")
-    predict_btn = False
-    image = None
-    if uploaded is not None:
-        uploaded.seek(0)
-        image = ImageOps.exif_transpose(Image.open(uploaded)).convert("RGB")
-        st.write(f"Size: {image.size}")
-        buf = BytesIO()
-        image.save(buf, format="JPEG")
-        img_base64 = base64.b64encode(buf.getvalue()).decode()
-        st.markdown(f'<img src="data:image/jpeg;base64,{img_base64}" style="width:100%; border-radius:10px;">', unsafe_allow_html=True)
-        st.write("Uploaded Image")
-        predict_btn = st.button("Predict Disease")
 
-with right_col:
-    if uploaded is not None and predict_btn:
-        is_leaf, msg = is_tomato_leaf_strict(image)
-        if not is_leaf:
-            st.markdown(f'<div class="error-box"><div class="error-text">{msg}</div></div>', unsafe_allow_html=True)
-        else:
-            model = load_trained_model()
-            try:
-                input_size = int(model.input_shape[1])
-            except:
-                input_size = 224
-            img_resized = image.resize((input_size, input_size))
-            image_array = np.asarray(img_resized, dtype=np.float32) / 255.0
-            image_array = np.expand_dims(image_array, axis=0)
-            scores = model.predict(image_array, verbose=0)[0]
-            if not np.isclose(scores.sum(), 1.0, atol=1e-3):
-                scores = tf.nn.softmax(scores).numpy()
-            pred_index = int(np.argmax(scores))
-            pred_name = CLASS_NAMES[pred_index]
-            confidence = float(scores[pred_index]) * 100
-            st.markdown(f'<div class="result-box"><div class="disease-text">{pred_name}</div><div class="confidence-text">{confidence:.2f}%</div></div>', unsafe_allow_html=True)
-    elif uploaded is None:
-        st.info("Upload tomato leaf image")
+def validate_leaf(image):
+    a = np.array(image)
+    r, g, b = (a[:, :, i].astype(int) for i in range(3))
+
+    green = (g > r + 10) & (g > b + 10)
+    green_pct = green.mean() * 100
+
+    skin = (r > 95) & (g > 40) & (b > 20) & (r > g + 15) & (r > b + 15)
+    if skin.mean() * 100 > 25 and green_pct < 10:
+        return False, "🚨 Human photo detected!", "Please upload ONLY a leaf image."
+
+    white_pct = ((r > 200) & (g > 200) & (b > 200)).mean() * 100
+    if white_pct > 50:
+        return False, "📄 Looks like a white paper / document!", f"White area: {white_pct:.1f}%. Upload a leaf photo."
+
+    yellow = (r > 150) & (g > 150) & (b < 100)
+    leaf_pct = (green | yellow).mean() * 100
+    if leaf_pct < 8:
+        return False, "🌿 This doesn't look like a leaf!", f"Leaf colour only {leaf_pct:.1f}%. Upload a tomato leaf photo."
+
+    return True, "", ""
+
+
+def predict(image):
+    model = load_trained_model()
+    size = int(model.input_shape[1])
+    arr = np.asarray(image.resize((size, size)), dtype=np.float32)[None, ...]
+    scores = model.predict(arr, verbose=0)[0]
+    if not np.isclose(scores.sum(), 1.0, atol=1e-3):
+        scores = tf.nn.softmax(scores).numpy()
+    return scores
+
+
+
+st.markdown(
+    '<div class="header"><h1>🍅 TomatoVision AI</h1>'
+    '<p>Detect tomato leaf disease in leaf</p></div>',
+    unsafe_allow_html=True,
+)
+
+
+uploaded = st.file_uploader("Upload an image", type=["jpg", "jpeg", "png"])
+
+if uploaded is None:
+    st.info(" Upload a leaf photo, result will appear here!")
+    st.stop()
+
+try:
+    image = ImageOps.exif_transpose(Image.open(uploaded)).convert("RGB")
+except Exception as e:
+    st.error(f"Could not read this image: {e}")
+    st.stop()
+
+
+left, right = st.columns([1, 1.5], gap="large")
+
+with left:
+    st.markdown(
+        f'<div class="leaf-box">'
+        f'<img src="data:image/jpeg;base64,{image_to_b64(image)}" alt="leaf"/>'
+        f'<div class="cap">Uploaded Tomato Leaf</div></div>',
+        unsafe_allow_html=True,
+    )
+    run = st.button("🎯 Predict Disease")
+
+with right:
+    if not run:
+        st.markdown(
+            '<div class="placeholder-card">Click <b>Predict Disease</b> to see the result</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        ok, title, detail = validate_leaf(image)
+        if not ok:
+            st.error(title)
+            st.warning(detail)
+            st.stop()
+
+        try:
+            with st.spinner("AI is analysing the leaf..."):
+                scores = predict(image)
+        except Exception as e:
+            st.error(f"Prediction failed: {e}")
+            st.stop()
+
+        idx = int(np.argmax(scores))
+        name = CLASS_NAMES[idx]
+        conf = float(scores[idx]) * 100
+        healthy = name == "healthy"
+
+        top3_html = ""
+        for i in np.argsort(scores)[-3:][::-1]:
+            p = float(scores[i]) * 100
+            top3_html += (
+                f'<div class="row">{CLASS_NAMES[i]} — {p:.1f}%'
+                f'<div class="bar-bg"><div class="bar-fill" style="width:{p:.1f}%"></div></div></div>'
+            )
+
+        warn = ""
+        if conf < 85:
+            warn = '<div class="remedy" style="background:#ffebee;border-left-color:#e53935;color:#7f1d1d;">🤔 Low confidence! Try a clearer, closer leaf photo.</div>'
+
+        st.markdown(
+            f"""
+            <div class="result-card">
+                <div class="name {'' if healthy else 'bad'}">{'🌿' if healthy else '🦠'} {name}</div>
+                <div class="conf">📊 {conf:.2f}%</div>
+                <div class="remedy">{REMEDY.get(name, "Please consult an expert.")}</div>
+                <div class="top3"><b style="color:#1b2a1b;">Top 3 possibilities</b>{top3_html}</div>
+                {warn}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+st.markdown("---")
+st.caption("Made with Vijayakumar ❤️🚀| TomatoVision AI")
