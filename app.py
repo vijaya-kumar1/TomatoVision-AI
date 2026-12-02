@@ -141,7 +141,7 @@ def predict(image):
 
 st.markdown(
     '<div class="header"><h1>🍅 TomatoVision AI</h1>'
-    '<p>Detect tomato leaf disease in leaf</p></div>',
+    '<p>Detect tomato leaf disease 🤖</p></div>',
     unsafe_allow_html=True,
 )
 
