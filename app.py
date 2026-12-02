@@ -1,7 +1,7 @@
 import os
 import base64
 from io import BytesIO
-
+import urllib.request
 import numpy as np
 import tensorflow as tf
 import streamlit as st
@@ -65,6 +65,7 @@ st.markdown("""
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "tomato_model_v4.keras")
+MODEL_URL = "https://github.com/vijaya-kumar1/TomatoVision-AI/releases/download/v1/tomato_model_v4.keras"
 
 CLASS_NAMES = [
     "Bacterial_spot", "Early_blight", "Late_blight", "Leaf_Mold",
@@ -89,7 +90,9 @@ REMEDY = {
 @st.cache_resource
 def load_trained_model():
     if not os.path.isfile(MODEL_PATH):
-        raise FileNotFoundError(f"Model file not found: {MODEL_PATH}")
+        tmp_path = MODEL_PATH + ".tmp"
+        urllib.request.urlretrieve(MODEL_URL, tmp_path)
+        os.replace(tmp_path, MODEL_PATH)
     return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
 
@@ -218,4 +221,4 @@ with right:
         )
 
 st.markdown("---")
-st.caption("Made with Vijayakumar ❤️🚀| TomatoVision AI")
+st.caption("created by vijayakumar 📈🚀 TomatoVision AI")
