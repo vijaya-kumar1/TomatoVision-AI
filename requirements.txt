@@ -3,3 +3,4 @@ tensorflow>=2.22.0rc0
 pillow
 numpy
 gdown
+opencv-python-headless
