@@ -1,5 +1,6 @@
 import os
 import base64
+import cv2
 from io import BytesIO
 import urllib.request
 import numpy as np
@@ -104,8 +105,17 @@ def image_to_b64(img, max_side=700):
     im.save(buf, format="JPEG", quality=90)
     return base64.b64encode(buf.getvalue()).decode()
 
+def has_face(image):
+    gray = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2GRAY)
+    cascade = cv2.CascadeClassifier(
+        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    )
+    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
+    return len(faces) > 0
 
 def validate_leaf(image):
+    if has_face(image):
+        return False, "🚨 Human face detected!", "Please upload ONLY a tomato leaf image."
     a = np.array(image)
     r, g, b = (a[:, :, i].astype(int) for i in range(3))
 
@@ -193,6 +203,10 @@ with right:
         idx = int(np.argmax(scores))
         name = CLASS_NAMES[idx]
         conf = float(scores[idx]) * 100
+        if conf < 60:
+            st.error("❌ This doesn't look like a clear tomato leaf!")
+            st.warning(f"Model confidence is too low ({conf:.1f}%). Please upload a close-up leaf photo.")
+            st.stop()
         healthy = name == "healthy"
 
         top3_html = ""
