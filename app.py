@@ -1,6 +1,5 @@
 import os
 import base64
-import cv2
 from io import BytesIO
 import urllib.request
 import numpy as np
@@ -104,14 +103,21 @@ def image_to_b64(img, max_side=700):
     buf = BytesIO()
     im.save(buf, format="JPEG", quality=90)
     return base64.b64encode(buf.getvalue()).decode()
-
 def has_face(image):
-    gray = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2GRAY)
-    cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-    )
-    faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
-    return len(faces) > 0
+    try:
+        import cv2
+        gray = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2GRAY)
+        cascade = cv2.CascadeClassifier(
+            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        )
+        if cascade.empty():
+            return False
+        faces = cascade.detectMultiScale(
+            gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60)
+        )
+        return len(faces) > 0
+    except Exception:
+        return False
 
 def validate_leaf(image):
     if has_face(image):
